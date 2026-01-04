@@ -1,17 +1,24 @@
 const app = require("./app");
-const pool = require("./config/db");
+const { supabaseAnon } = require("./config/supabaseClient");
 
-const PORT = 5000;
+const PORT = process.env.PORT || 5000;
 
-// Test database connection
-pool.connect()
-  .then(() => {
-    console.log("PostgreSQL connected ✅");
-  })
-  .catch((err) => {
-    console.error("PostgreSQL connection error ❌");
-    console.error(err.message);
-  });
+(async () => {
+  try {
+    const { data, error } = await supabaseAnon
+      .from("users")
+      .select("count")
+      .limit(1);
+
+    if (error) {
+      console.log("Supabase connection check failed - please verify your credentials");
+    } else {
+      console.log("Supabase connected successfully");
+    }
+  } catch (err) {
+    console.log("Could not verify Supabase connection");
+  }
+})();
 
 app.listen(PORT, () => {
   console.log(`Server running on port ${PORT}`);
