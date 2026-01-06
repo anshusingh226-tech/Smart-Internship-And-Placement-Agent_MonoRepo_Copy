@@ -1,31 +1,60 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 
+const BACKEND_URL = process.env.REACT_APP_BACKEND_URL || 'http://localhost:5000';
+
 const CreateOpportunity = () => {
   const navigate = useNavigate();
   const [formData, setFormData] = useState({
-    company: '',
+    company_name: '',
     role: '',
     location: '',
-    type: 'Full-time',
-    salary: '',
     description: '',
-    responsibilities: '',
-    requirements: '',
-    skills: '',
+    required_skills: '',
     deadline: '',
   });
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    console.log('Creating opportunity:', formData);
-    alert('Opportunity created successfully!');
-    navigate('/admin/manage-opportunities');
+    setError('');
+    setLoading(true);
+
+    try {
+      const response = await fetch(`${BACKEND_URL}/api/admin/jobs`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(formData),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.message || 'Failed to create job');
+      }
+
+      alert('Job created successfully!');
+      navigate('/admin/manage-opportunities');
+    } catch (err) {
+      console.error('Error creating job:', err);
+      setError(err.message || 'Failed to create job');
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
     <div className="max-w-4xl mx-auto">
       <h1 className="text-3xl font-bold text-gray-900 mb-6">Create New Opportunity</h1>
+
+      {error && (
+        <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded mb-6">
+          {error}
+        </div>
+      )}
 
       <form onSubmit={handleSubmit} className="space-y-6">
         {/* Basic Information */}
@@ -39,8 +68,8 @@ const CreateOpportunity = () => {
               <input
                 type="text"
                 required
-                value={formData.company}
-                onChange={(e) => setFormData({ ...formData, company: e.target.value })}
+                value={formData.company_name}
+                onChange={(e) => setFormData({ ...formData, company_name: e.target.value })}
                 className="input-field"
                 placeholder="Tech Corp"
               />
@@ -60,51 +89,22 @@ const CreateOpportunity = () => {
             </div>
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-2">
-                Location *
+                Location
               </label>
               <input
                 type="text"
-                required
                 value={formData.location}
                 onChange={(e) => setFormData({ ...formData, location: e.target.value })}
                 className="input-field"
-                placeholder="San Francisco, CA"
+                placeholder="San Francisco, CA or Remote"
               />
             </div>
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-2">
-                Employment Type *
-              </label>
-              <select
-                value={formData.type}
-                onChange={(e) => setFormData({ ...formData, type: e.target.value })}
-                className="input-field"
-              >
-                <option value="Full-time">Full-time</option>
-                <option value="Part-time">Part-time</option>
-                <option value="Contract">Contract</option>
-                <option value="Internship">Internship</option>
-              </select>
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Salary Range
-              </label>
-              <input
-                type="text"
-                value={formData.salary}
-                onChange={(e) => setFormData({ ...formData, salary: e.target.value })}
-                className="input-field"
-                placeholder="$100,000 - $130,000"
-              />
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Application Deadline *
+                Application Deadline
               </label>
               <input
                 type="date"
-                required
                 value={formData.deadline}
                 onChange={(e) => setFormData({ ...formData, deadline: e.target.value })}
                 className="input-field"
@@ -126,33 +126,8 @@ const CreateOpportunity = () => {
                 value={formData.description}
                 onChange={(e) => setFormData({ ...formData, description: e.target.value })}
                 className="input-field"
-                rows="4"
-                placeholder="Describe the role and what the candidate will be doing..."
-              ></textarea>
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Responsibilities (one per line)
-              </label>
-              <textarea
-                value={formData.responsibilities}
-                onChange={(e) => setFormData({ ...formData, responsibilities: e.target.value })}
-                className="input-field"
-                rows="4"
-                placeholder="Design and develop applications&#10;Collaborate with team members&#10;Write clean code"
-              ></textarea>
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Requirements (one per line) *
-              </label>
-              <textarea
-                required
-                value={formData.requirements}
-                onChange={(e) => setFormData({ ...formData, requirements: e.target.value })}
-                className="input-field"
-                rows="4"
-                placeholder="Bachelor's degree in CS&#10;3+ years experience&#10;Strong problem-solving skills"
+                rows="6"
+                placeholder="Describe the role, responsibilities, and what the candidate will be doing..."
               ></textarea>
             </div>
           </div>
@@ -167,8 +142,8 @@ const CreateOpportunity = () => {
             </label>
             <textarea
               required
-              value={formData.skills}
-              onChange={(e) => setFormData({ ...formData, skills: e.target.value })}
+              value={formData.required_skills}
+              onChange={(e) => setFormData({ ...formData, required_skills: e.target.value })}
               className="input-field"
               rows="3"
               placeholder="JavaScript, React, Node.js, PostgreSQL"
@@ -185,11 +160,16 @@ const CreateOpportunity = () => {
             type="button"
             onClick={() => navigate('/admin/manage-opportunities')}
             className="btn-secondary"
+            disabled={loading}
           >
             Cancel
           </button>
-          <button type="submit" className="btn-primary">
-            Create Opportunity
+          <button
+            type="submit"
+            className="btn-primary"
+            disabled={loading}
+          >
+            {loading ? 'Creating...' : 'Create Opportunity'}
           </button>
         </div>
       </form>

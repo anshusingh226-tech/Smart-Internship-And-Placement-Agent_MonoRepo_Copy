@@ -17,8 +17,14 @@ const LandingPage = () => {
               to="/login"
               className="bg-white text-primary-600 px-8 py-3 rounded-lg font-semibold hover:bg-gray-100 transition-colors"
             >
-              Login
+              Login/Sign Up
             </Link>
+            {/* <Link
+              to="/signup"
+              className="bg-primary-800 text-white px-8 py-3 rounded-lg font-semibold hover:bg-primary-900 transition-colors"
+            >
+              Sign Up
+            </Link> */}
           </div>
         </div>
 

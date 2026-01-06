@@ -1,46 +1,75 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+
+const BACKEND_URL = process.env.REACT_APP_BACKEND_URL || 'http://localhost:5000';
 
 const StudentInsights = () => {
+  const [students, setStudents] = useState([]);
+  const [loading, setLoading] = useState(true);
   const [selectedStudent, setSelectedStudent] = useState(null);
   const [showResumeModal, setShowResumeModal] = useState(false);
+  const [skillDistribution, setSkillDistribution] = useState([]);
 
-  const students = [
-    {
-      id: 1,
-      name: 'John Doe',
-      email: 'john@example.com',
-      skills: ['JavaScript', 'React', 'Node.js'],
-      education: 'B.S. Computer Science - MIT',
-      matchPercentage: 95,
-      applications: 12,
-      resumeUrl: '#',
-    },
-    {
-      id: 2,
-      name: 'Jane Smith',
-      email: 'jane@example.com',
-      skills: ['Python', 'Django', 'PostgreSQL'],
-      education: 'B.S. Software Engineering - Stanford',
-      matchPercentage: 88,
-      applications: 8,
-      resumeUrl: '#',
-    },
-    {
-      id: 3,
-      name: 'Mike Johnson',
-      email: 'mike@example.com',
-      skills: ['Java', 'Spring Boot', 'AWS'],
-      education: 'M.S. Computer Science - Berkeley',
-      matchPercentage: 92,
-      applications: 15,
-      resumeUrl: '#',
-    },
-  ];
+  useEffect(() => {
+    fetchStudents();
+  }, []);
+
+  const fetchStudents = async () => {
+    try {
+      const response = await fetch(`${BACKEND_URL}/api/stats/students`);
+      const data = await response.json();
+      setStudents(data);
+      calculateSkillDistribution(data);
+    } catch (err) {
+      console.error('Error fetching students:', err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const calculateSkillDistribution = (studentsData) => {
+    const skillCounts = {};
+    let totalSkills = 0;
+
+    studentsData.forEach(student => {
+      if (student.skills) {
+        const skills = student.skills.split(',').map(s => s.trim());
+        skills.forEach(skill => {
+          if (skill) {
+            skillCounts[skill] = (skillCounts[skill] || 0) + 1;
+            totalSkills++;
+          }
+        });
+      }
+    });
+
+    const distribution = Object.entries(skillCounts)
+      .map(([skill, count]) => ({
+        skill,
+        percentage: Math.round((count / studentsData.length) * 100)
+      }))
+      .sort((a, b) => b.percentage - a.percentage)
+      .slice(0, 10);
+
+    setSkillDistribution(distribution);
+  };
 
   const viewResume = (student) => {
-    setSelectedStudent(student);
-    setShowResumeModal(true);
+    if (student.cv_url) {
+      window.open(student.cv_url, '_blank');
+    } else {
+      alert('No resume uploaded for this student');
+    }
   };
+
+  const totalApplications = students.reduce((acc, s) => acc + s.applicationCount, 0);
+
+  if (loading) {
+    return (
+      <div className="flex justify-center items-center h-64">
+        <div className="text-xl text-gray-600">Loading student insights...</div>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
@@ -55,149 +84,113 @@ const StudentInsights = () => {
         </div>
         <div className="card bg-gradient-to-br from-green-50 to-green-100">
           <div className="text-3xl mb-2">📊</div>
-          <p className="text-sm text-gray-600 mb-1">Avg Match Rate</p>
+          <p className="text-sm text-gray-600 mb-1">Avg Applications</p>
           <p className="text-3xl font-bold text-gray-900">
-            {Math.round(students.reduce((acc, s) => acc + s.matchPercentage, 0) / students.length)}%
+            {students.length > 0 ? Math.round(totalApplications / students.length) : 0}
           </p>
         </div>
         <div className="card bg-gradient-to-br from-purple-50 to-purple-100">
           <div className="text-3xl mb-2">📝</div>
           <p className="text-sm text-gray-600 mb-1">Total Applications</p>
-          <p className="text-3xl font-bold text-gray-900">
-            {students.reduce((acc, s) => acc + s.applications, 0)}
-          </p>
+          <p className="text-3xl font-bold text-gray-900">{totalApplications}</p>
         </div>
       </div>
 
       {/* Student List */}
       <div className="card">
         <h2 className="text-xl font-semibold text-gray-900 mb-6">Student Profiles</h2>
-        <div className="space-y-4">
-          {students.map((student) => (
-            <div
-              key={student.id}
-              className="border border-gray-200 rounded-lg p-6 hover:border-primary-500 transition-colors"
-            >
-              <div className="flex justify-between items-start mb-4">
-                <div className="flex-1">
-                  <h3 className="text-lg font-semibold text-gray-900">{student.name}</h3>
-                  <p className="text-gray-600">{student.email}</p>
-                  <p className="text-sm text-gray-500 mt-1">{student.education}</p>
-                </div>
-                <div className="text-right">
-                  <div className="inline-block bg-green-100 text-green-800 px-3 py-1 rounded-full text-sm font-medium mb-2">
-                    {student.matchPercentage}% Match
-                  </div>
-                  <p className="text-sm text-gray-600">{student.applications} applications</p>
-                </div>
-              </div>
-
-              <div className="mb-4">
-                <h4 className="text-sm font-medium text-gray-700 mb-2">Skills</h4>
-                <div className="flex flex-wrap gap-2">
-                  {student.skills.map((skill) => (
-                    <span
-                      key={skill}
-                      className="bg-primary-100 text-primary-700 px-3 py-1 rounded-full text-sm"
-                    >
-                      {skill}
-                    </span>
-                  ))}
-                </div>
-              </div>
-
-              <div className="flex space-x-3">
-                <button
-                  onClick={() => viewResume(student)}
-                  className="btn-primary"
-                >
-                  View Resume
-                </button>
-                <button className="btn-secondary">View Applications</button>
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {/* Skill Gap Visualization */}
-      <div className="card">
-        <h2 className="text-xl font-semibold text-gray-900 mb-6">Skill Distribution</h2>
-        <div className="space-y-4">
-          {['JavaScript', 'React', 'Python', 'Java', 'Node.js'].map((skill, index) => (
-            <div key={skill}>
-              <div className="flex justify-between mb-2">
-                <span className="text-sm font-medium text-gray-700">{skill}</span>
-                <span className="text-sm text-gray-600">{75 - index * 10}%</span>
-              </div>
-              <div className="w-full bg-gray-200 rounded-full h-2">
-                <div
-                  className="bg-primary-600 h-2 rounded-full"
-                  style={{ width: `${75 - index * 10}%` }}
-                ></div>
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {/* Resume Preview Modal */}
-      {showResumeModal && selectedStudent && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-lg p-6 max-w-4xl w-full max-h-[90vh] overflow-y-auto">
-            <div className="flex justify-between items-center mb-6">
-              <h3 className="text-2xl font-semibold text-gray-900">
-                {selectedStudent.name}'s Resume
-              </h3>
-              <button
-                onClick={() => setShowResumeModal(false)}
-                className="text-gray-500 hover:text-gray-700 text-2xl"
+        {students.length === 0 ? (
+          <div className="text-center py-12 text-gray-500">
+            <div className="text-4xl mb-2">👥</div>
+            <p>No students registered yet</p>
+          </div>
+        ) : (
+          <div className="space-y-4">
+            {students.map((student) => (
+              <div
+                key={student.id}
+                className="border border-gray-200 rounded-lg p-6 hover:border-primary-500 transition-colors"
               >
-                ×
-              </button>
-            </div>
-
-            {/* Mock Resume Content */}
-            <div className="border border-gray-200 rounded-lg p-8 bg-gray-50">
-              <div className="text-center mb-6">
-                <h2 className="text-3xl font-bold text-gray-900">{selectedStudent.name}</h2>
-                <p className="text-gray-600">{selectedStudent.email}</p>
-              </div>
-
-              <div className="space-y-6">
-                <div>
-                  <h3 className="text-xl font-semibold text-gray-900 mb-3">Education</h3>
-                  <p className="text-gray-700">{selectedStudent.education}</p>
-                </div>
-
-                <div>
-                  <h3 className="text-xl font-semibold text-gray-900 mb-3">Skills</h3>
-                  <div className="flex flex-wrap gap-2">
-                    {selectedStudent.skills.map((skill) => (
-                      <span
-                        key={skill}
-                        className="bg-primary-100 text-primary-700 px-3 py-2 rounded-lg"
-                      >
-                        {skill}
-                      </span>
-                    ))}
+                <div className="flex justify-between items-start mb-4">
+                  <div className="flex-1">
+                    <h3 className="text-lg font-semibold text-gray-900">{student.name || 'No name'}</h3>
+                    <p className="text-gray-600">{student.email}</p>
+                    {student.education && (
+                      <p className="text-sm text-gray-500 mt-1">
+                        {student.education}
+                        {student.university && ` - ${student.university}`}
+                        {student.graduation_year && ` (${student.graduation_year})`}
+                      </p>
+                    )}
+                  </div>
+                  <div className="text-right">
+                    <div className="inline-block bg-blue-100 text-blue-800 px-3 py-1 rounded-full text-sm font-medium mb-2">
+                      {student.applicationCount} application{student.applicationCount !== 1 ? 's' : ''}
+                    </div>
+                    {student.cv_url && (
+                      <div className="text-xs text-green-600 mt-1">✓ Resume uploaded</div>
+                    )}
                   </div>
                 </div>
 
-                <div>
-                  <h3 className="text-xl font-semibold text-gray-900 mb-3">Experience</h3>
-                  <p className="text-gray-700">
-                    [Resume experience details would be displayed here]
-                  </p>
+                {student.skills && (
+                  <div className="mb-4">
+                    <h4 className="text-sm font-medium text-gray-700 mb-2">Skills</h4>
+                    <div className="flex flex-wrap gap-2">
+                      {student.skills.split(',').map((skill, index) => (
+                        <span
+                          key={index}
+                          className="bg-primary-100 text-primary-700 px-3 py-1 rounded-full text-sm"
+                        >
+                          {skill.trim()}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                <div className="flex space-x-3">
+                  {student.cv_url ? (
+                    <button
+                      onClick={() => viewResume(student)}
+                      className="btn-primary"
+                    >
+                      View Resume
+                    </button>
+                  ) : (
+                    <button
+                      disabled
+                      className="btn-secondary opacity-50 cursor-not-allowed"
+                    >
+                      No Resume
+                    </button>
+                  )}
                 </div>
               </div>
-            </div>
+            ))}
+          </div>
+        )}
+      </div>
 
-            <div className="mt-6 flex justify-end">
-              <button onClick={() => setShowResumeModal(false)} className="btn-primary">
-                Close
-              </button>
-            </div>
+      {/* Skill Distribution */}
+      {skillDistribution.length > 0 && (
+        <div className="card">
+          <h2 className="text-xl font-semibold text-gray-900 mb-6">Skill Distribution</h2>
+          <div className="space-y-4">
+            {skillDistribution.map((item) => (
+              <div key={item.skill}>
+                <div className="flex justify-between mb-2">
+                  <span className="text-sm font-medium text-gray-700">{item.skill}</span>
+                  <span className="text-sm text-gray-600">{item.percentage}%</span>
+                </div>
+                <div className="w-full bg-gray-200 rounded-full h-2">
+                  <div
+                    className="bg-primary-600 h-2 rounded-full transition-all duration-300"
+                    style={{ width: `${item.percentage}%` }}
+                  ></div>
+                </div>
+              </div>
+            ))}
           </div>
         </div>
       )}

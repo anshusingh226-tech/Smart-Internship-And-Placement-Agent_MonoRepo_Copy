@@ -1,63 +1,71 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
+
+const BACKEND_URL = process.env.REACT_APP_BACKEND_URL || 'http://localhost:5000';
 
 const ManageOpportunities = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [showDeleteModal, setShowDeleteModal] = useState(false);
-  const [showEditModal, setShowEditModal] = useState(false);
   const [selectedOpportunity, setSelectedOpportunity] = useState(null);
+  const [opportunities, setOpportunities] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
 
-  const [opportunities, setOpportunities] = useState([
-    {
-      id: 1,
-      title: 'Software Engineer',
-      company: 'Tech Corp',
-      type: 'Full-time',
-      applications: 45,
-      deadline: '2024-02-15',
-      status: 'Active',
-    },
-    {
-      id: 2,
-      title: 'Frontend Developer',
-      company: 'StartupXYZ',
-      type: 'Full-time',
-      applications: 32,
-      deadline: '2024-02-20',
-      status: 'Active',
-    },
-    {
-      id: 3,
-      title: 'Data Analyst',
-      company: 'Analytics Inc',
-      type: 'Contract',
-      applications: 28,
-      deadline: '2024-02-25',
-      status: 'Active',
-    },
-  ]);
+  useEffect(() => {
+    fetchOpportunities();
+  }, []);
+
+  const fetchOpportunities = async () => {
+    try {
+      const response = await fetch(`${BACKEND_URL}/api/jobs`);
+      const data = await response.json();
+      setOpportunities(data);
+    } catch (err) {
+      console.error('Error fetching jobs:', err);
+      setError('Failed to load jobs');
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const filteredOpportunities = opportunities.filter(
     (opp) =>
-      opp.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      opp.company.toLowerCase().includes(searchTerm.toLowerCase())
+      opp.role?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      opp.company_name?.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
-  const handleDelete = (id) => {
-    setOpportunities(opportunities.filter((opp) => opp.id !== id));
-    setShowDeleteModal(false);
-    setSelectedOpportunity(null);
-  };
+  const handleDelete = async (id) => {
+    try {
+      const response = await fetch(`${BACKEND_URL}/api/admin/jobs/${id}`, {
+        method: 'DELETE',
+      });
 
-  const handleEdit = (opportunity) => {
-    setSelectedOpportunity(opportunity);
-    setShowEditModal(true);
+      if (!response.ok) {
+        throw new Error('Failed to delete job');
+      }
+
+      setOpportunities(opportunities.filter((opp) => opp.id !== id));
+      setShowDeleteModal(false);
+      setSelectedOpportunity(null);
+      alert('Job deleted successfully!');
+    } catch (err) {
+      console.error('Error deleting job:', err);
+      alert('Failed to delete job');
+    }
   };
 
   const confirmDelete = (opportunity) => {
     setSelectedOpportunity(opportunity);
     setShowDeleteModal(true);
   };
+
+  if (loading) {
+    return (
+      <div className="flex justify-center items-center h-64">
+        <div className="text-xl text-gray-600">Loading opportunities...</div>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
@@ -67,6 +75,12 @@ const ManageOpportunities = () => {
           + Create New
         </Link>
       </div>
+
+      {error && (
+        <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded">
+          {error}
+        </div>
+      )}
 
       {/* Search Bar */}
       <div className="card">
@@ -92,16 +106,10 @@ const ManageOpportunities = () => {
                   Company
                 </th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Type
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Applications
+                  Location
                 </th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                   Deadline
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Status
                 </th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                   Actions
@@ -112,32 +120,20 @@ const ManageOpportunities = () => {
               {filteredOpportunities.map((opp) => (
                 <tr key={opp.id} className="hover:bg-gray-50">
                   <td className="px-6 py-4 whitespace-nowrap">
-                    <div className="text-sm font-medium text-gray-900">{opp.title}</div>
+                    <div className="text-sm font-medium text-gray-900">{opp.role}</div>
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap">
-                    <div className="text-sm text-gray-600">{opp.company}</div>
+                    <div className="text-sm text-gray-600">{opp.company_name}</div>
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap">
-                    <div className="text-sm text-gray-600">{opp.type}</div>
+                    <div className="text-sm text-gray-600">{opp.location || 'N/A'}</div>
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap">
-                    <div className="text-sm text-gray-600">{opp.applications}</div>
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap">
-                    <div className="text-sm text-gray-600">{opp.deadline}</div>
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap">
-                    <span className="px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 text-green-800">
-                      {opp.status}
-                    </span>
+                    <div className="text-sm text-gray-600">
+                      {opp.deadline ? new Date(opp.deadline).toLocaleDateString() : 'N/A'}
+                    </div>
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm">
-                    <button
-                      onClick={() => handleEdit(opp)}
-                      className="text-primary-600 hover:text-primary-900 mr-4"
-                    >
-                      Edit
-                    </button>
                     <button
                       onClick={() => confirmDelete(opp)}
                       className="text-red-600 hover:text-red-900"
@@ -155,7 +151,9 @@ const ManageOpportunities = () => {
           <div className="text-center py-12">
             <div className="text-6xl mb-4">📭</div>
             <h3 className="text-lg font-semibold text-gray-900 mb-2">No opportunities found</h3>
-            <p className="text-gray-600">Try adjusting your search</p>
+            <p className="text-gray-600">
+              {searchTerm ? 'Try adjusting your search' : 'Create your first opportunity'}
+            </p>
           </div>
         )}
       </div>
@@ -166,7 +164,8 @@ const ManageOpportunities = () => {
           <div className="bg-white rounded-lg p-6 max-w-md w-full mx-4">
             <h3 className="text-xl font-semibold text-gray-900 mb-4">Confirm Delete</h3>
             <p className="text-gray-600 mb-6">
-              Are you sure you want to delete "{selectedOpportunity?.title}"? This action cannot be undone.
+              Are you sure you want to delete "{selectedOpportunity?.role}" at {selectedOpportunity?.company_name}?
+              This action cannot be undone.
             </p>
             <div className="flex justify-end space-x-4">
               <button
@@ -182,70 +181,6 @@ const ManageOpportunities = () => {
                 Delete
               </button>
             </div>
-          </div>
-        </div>
-      )}
-
-      {/* Edit Modal */}
-      {showEditModal && selectedOpportunity && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 overflow-y-auto">
-          <div className="bg-white rounded-lg p-6 max-w-2xl w-full mx-4 my-8">
-            <h3 className="text-xl font-semibold text-gray-900 mb-4">Edit Opportunity</h3>
-            <form className="space-y-4">
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">Title</label>
-                <input
-                  type="text"
-                  defaultValue={selectedOpportunity.title}
-                  className="input-field"
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">Company</label>
-                <input
-                  type="text"
-                  defaultValue={selectedOpportunity.company}
-                  className="input-field"
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">Type</label>
-                <select defaultValue={selectedOpportunity.type} className="input-field">
-                  <option value="Full-time">Full-time</option>
-                  <option value="Part-time">Part-time</option>
-                  <option value="Contract">Contract</option>
-                  <option value="Internship">Internship</option>
-                </select>
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">Deadline</label>
-                <input
-                  type="date"
-                  defaultValue={selectedOpportunity.deadline}
-                  className="input-field"
-                />
-              </div>
-              <div className="flex justify-end space-x-4 pt-4">
-                <button
-                  type="button"
-                  onClick={() => setShowEditModal(false)}
-                  className="btn-secondary"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    alert('Opportunity updated!');
-                    setShowEditModal(false);
-                  }}
-                  className="btn-primary"
-                >
-                  Save Changes
-                </button>
-              </div>
-            </form>
           </div>
         </div>
       )}

@@ -10,12 +10,13 @@ export const useAuth = () => {
   return context;
 };
 
+const BACKEND_URL = process.env.REACT_APP_BACKEND_URL || 'http://localhost:5000';
+
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    // Check for existing session
     const storedUser = localStorage.getItem('user');
     if (storedUser) {
       setUser(JSON.parse(storedUser));
@@ -24,73 +25,39 @@ export const AuthProvider = ({ children }) => {
   }, []);
 
   const login = async (credentials) => {
-    // TODO: Replace with actual backend API call
-    // const response = await fetch('YOUR_BACKEND_URL/api/auth/login', {
-    //   method: 'POST',
-    //   headers: { 'Content-Type': 'application/json' },
-    //   body: JSON.stringify({ email: credentials.email, password: credentials.password })
-    // });
-    // const data = await response.json();
-    // 
-    // Backend response should include:
-    // {
-    //   id: "user_id",
-    //   name: "User Name",
-    //   email: "user@example.com",
-    //   isAdmin: true/false,  // This determines student vs admin
-    //   profileComplete: true/false
-    // }
-    //
-    // const user = {
-    //   ...data,
-    //   role: data.isAdmin ? 'admin' : 'student'
-    // };
-    // setUser(user);
-    // localStorage.setItem('user', JSON.stringify(user));
-    // return user;
-    
-    // TEMPORARY MOCK - Remove when connecting to real backend
-    // Simulating backend response
-    // TEMPORARY: Admin access for testing
-    const isAdminUser = credentials.email === 'sheetal.kulkarni@mitwpu.edu.in';
-    
-    const mockUser = {
-      id: '1',
-      name: credentials.email.split('@')[0],
-      email: credentials.email,
-      isAdmin: isAdminUser, // Backend will return actual value from database
-      role: isAdminUser ? 'admin' : 'student',
-      profileComplete: false,
-    };
-    
-    setUser(mockUser);
-    localStorage.setItem('user', JSON.stringify(mockUser));
-    return mockUser;
-  };
+    try {
+      const response = await fetch(`${BACKEND_URL}/api/auth/login`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          email: credentials.email,
+          password: credentials.password,
+        }),
+      });
 
-  const signup = async (userData) => {
-    // TODO: Replace with actual API call to your backend
-    // const response = await fetch('/api/auth/signup', {
-    //   method: 'POST',
-    //   headers: { 'Content-Type': 'application/json' },
-    //   body: JSON.stringify(userData)
-    // });
-    // const data = await response.json();
-    
-    // Mock implementation - By default, new signups are students
-    // Admin accounts should be created through a separate admin panel or backend process
-    const mockUser = {
-      id: Date.now().toString(),
-      name: userData.name,
-      email: userData.email,
-      isAdmin: false, // New signups are students by default
-      role: 'student', // Derived from isAdmin
-      profileComplete: false,
-    };
-    
-    setUser(mockUser);
-    localStorage.setItem('user', JSON.stringify(mockUser));
-    return mockUser;
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.message || 'Login failed');
+      }
+
+      const userData = {
+        id: data.userId,
+        email: data.email,
+        name: data.name,
+        role: data.role,
+      };
+
+      setUser(userData);
+      localStorage.setItem('user', JSON.stringify(userData));
+
+      return userData;
+    } catch (error) {
+      console.error('Login error:', error);
+      throw error;
+    }
   };
 
   const logout = () => {
@@ -108,7 +75,6 @@ export const AuthProvider = ({ children }) => {
     user,
     loading,
     login,
-    signup,
     logout,
     updateProfile,
     isAuthenticated: !!user,

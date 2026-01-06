@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
 
+const BACKEND_URL = process.env.REACT_APP_BACKEND_URL || 'http://localhost:5000';
+
 const StudentSettings = () => {
   const { user, updateProfile } = useAuth();
   const [passwordForm, setPasswordForm] = useState({
@@ -8,26 +10,74 @@ const StudentSettings = () => {
     newPassword: '',
     confirmPassword: '',
   });
-  const [preferences, setPreferences] = useState({
-    emailNotifications: true,
-    jobAlerts: true,
-    newsletter: false,
-    theme: 'light',
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+  const [success, setSuccess] = useState('');
+  const [passwordValidation, setPasswordValidation] = useState({
+    minLength: false,
+    hasLetter: false,
+    hasNumber: false,
+    passwordsMatch: false
   });
 
-  const handlePasswordChange = (e) => {
-    e.preventDefault();
-    if (passwordForm.newPassword !== passwordForm.confirmPassword) {
-      alert('Passwords do not match');
-      return;
-    }
-    alert('Password updated successfully!');
-    setPasswordForm({ currentPassword: '', newPassword: '', confirmPassword: '' });
+  const validateNewPassword = (newPass, confirmPass) => {
+    setPasswordValidation({
+      minLength: newPass.length >= 6,
+      hasLetter: /[a-zA-Z]/.test(newPass),
+      hasNumber: /[0-9]/.test(newPass),
+      passwordsMatch: newPass === confirmPass && newPass.length > 0
+    });
   };
 
-  const handlePreferencesUpdate = () => {
-    updateProfile({ preferences });
-    alert('Preferences updated successfully!');
+  const handlePasswordChange = async (e) => {
+    e.preventDefault();
+    setError('');
+    setSuccess('');
+
+    if (passwordForm.newPassword !== passwordForm.confirmPassword) {
+      setError('Passwords do not match');
+      return;
+    }
+
+    if (passwordForm.newPassword.length < 6) {
+      setError('New password must be at least 6 characters long');
+      return;
+    }
+
+    setLoading(true);
+
+    try {
+      const response = await fetch(`${BACKEND_URL}/api/auth/change-password`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          userId: user.id,
+          currentPassword: passwordForm.currentPassword,
+          newPassword: passwordForm.newPassword,
+        }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.message || 'Failed to change password');
+      }
+
+      setSuccess('Password updated successfully!');
+      setPasswordForm({ currentPassword: '', newPassword: '', confirmPassword: '' });
+      setPasswordValidation({
+        minLength: false,
+        hasLetter: false,
+        hasNumber: false,
+        passwordsMatch: false
+      });
+    } catch (err) {
+      setError(err.message || 'Failed to change password');
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -52,6 +102,19 @@ const StudentSettings = () => {
       {/* Change Password */}
       <div className="card">
         <h2 className="text-xl font-semibold text-gray-900 mb-4">Change Password</h2>
+
+        {error && (
+          <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded mb-4">
+            {error}
+          </div>
+        )}
+
+        {success && (
+          <div className="bg-green-50 border border-green-200 text-green-700 px-4 py-3 rounded mb-4">
+            {success}
+          </div>
+        )}
+
         <form onSubmit={handlePasswordChange} className="space-y-4">
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">
@@ -67,6 +130,7 @@ const StudentSettings = () => {
               required
             />
           </div>
+
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">
               New Password
@@ -74,13 +138,15 @@ const StudentSettings = () => {
             <input
               type="password"
               value={passwordForm.newPassword}
-              onChange={(e) =>
-                setPasswordForm({ ...passwordForm, newPassword: e.target.value })
-              }
+              onChange={(e) => {
+                setPasswordForm({ ...passwordForm, newPassword: e.target.value });
+                validateNewPassword(e.target.value, passwordForm.confirmPassword);
+              }}
               className="input-field"
               required
             />
           </div>
+
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">
               Confirm New Password
@@ -88,92 +154,50 @@ const StudentSettings = () => {
             <input
               type="password"
               value={passwordForm.confirmPassword}
-              onChange={(e) =>
-                setPasswordForm({ ...passwordForm, confirmPassword: e.target.value })
-              }
+              onChange={(e) => {
+                setPasswordForm({ ...passwordForm, confirmPassword: e.target.value });
+                validateNewPassword(passwordForm.newPassword, e.target.value);
+              }}
               className="input-field"
               required
             />
           </div>
-          <button type="submit" className="btn-primary">
-            Update Password
+
+          {/* Password Requirements */}
+          {passwordForm.newPassword && (
+            <div className="mt-2 space-y-1 bg-gray-50 p-3 rounded">
+              <p className="text-xs font-medium text-gray-600">New password must contain:</p>
+              <div className="flex items-center space-x-2">
+                <span className={`text-xs ${passwordValidation.minLength ? 'text-green-600' : 'text-gray-400'}`}>
+                  {passwordValidation.minLength ? '✓' : '○'} At least 6 characters
+                </span>
+              </div>
+              <div className="flex items-center space-x-2">
+                <span className={`text-xs ${passwordValidation.hasLetter ? 'text-green-600' : 'text-gray-400'}`}>
+                  {passwordValidation.hasLetter ? '✓' : '○'} At least one letter
+                </span>
+              </div>
+              <div className="flex items-center space-x-2">
+                <span className={`text-xs ${passwordValidation.hasNumber ? 'text-green-600' : 'text-gray-400'}`}>
+                  {passwordValidation.hasNumber ? '✓' : '○'} At least one number
+                </span>
+              </div>
+              <div className="flex items-center space-x-2">
+                <span className={`text-xs ${passwordValidation.passwordsMatch ? 'text-green-600' : 'text-gray-400'}`}>
+                  {passwordValidation.passwordsMatch ? '✓' : '○'} Passwords match
+                </span>
+              </div>
+            </div>
+          )}
+
+          <button
+            type="submit"
+            className="btn-primary"
+            disabled={loading}
+          >
+            {loading ? 'Updating...' : 'Update Password'}
           </button>
         </form>
-      </div>
-
-      {/* Preferences */}
-      <div className="card">
-        <h2 className="text-xl font-semibold text-gray-900 mb-4">Preferences</h2>
-        <div className="space-y-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="font-medium text-gray-900">Email Notifications</p>
-              <p className="text-sm text-gray-600">Receive email updates about your account</p>
-            </div>
-            <input
-              type="checkbox"
-              checked={preferences.emailNotifications}
-              onChange={(e) =>
-                setPreferences({ ...preferences, emailNotifications: e.target.checked })
-              }
-              className="w-5 h-5 text-primary-600 rounded focus:ring-primary-500"
-            />
-          </div>
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="font-medium text-gray-900">Job Alerts</p>
-              <p className="text-sm text-gray-600">Get notified about new matching opportunities</p>
-            </div>
-            <input
-              type="checkbox"
-              checked={preferences.jobAlerts}
-              onChange={(e) =>
-                setPreferences({ ...preferences, jobAlerts: e.target.checked })
-              }
-              className="w-5 h-5 text-primary-600 rounded focus:ring-primary-500"
-            />
-          </div>
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="font-medium text-gray-900">Newsletter</p>
-              <p className="text-sm text-gray-600">Subscribe to our monthly newsletter</p>
-            </div>
-            <input
-              type="checkbox"
-              checked={preferences.newsletter}
-              onChange={(e) =>
-                setPreferences({ ...preferences, newsletter: e.target.checked })
-              }
-              className="w-5 h-5 text-primary-600 rounded focus:ring-primary-500"
-            />
-          </div>
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">Theme</label>
-            <select
-              value={preferences.theme}
-              onChange={(e) => setPreferences({ ...preferences, theme: e.target.value })}
-              className="input-field max-w-xs"
-            >
-              <option value="light">Light</option>
-              <option value="dark">Dark</option>
-              <option value="auto">Auto</option>
-            </select>
-          </div>
-        </div>
-        <button onClick={handlePreferencesUpdate} className="btn-primary mt-6">
-          Save Preferences
-        </button>
-      </div>
-
-      {/* Danger Zone */}
-      <div className="card border-red-200 bg-red-50">
-        <h2 className="text-xl font-semibold text-red-900 mb-4">Danger Zone</h2>
-        <p className="text-red-700 mb-4">
-          Once you delete your account, there is no going back. Please be certain.
-        </p>
-        <button className="bg-red-600 hover:bg-red-700 text-white font-medium py-2 px-4 rounded-lg transition-colors">
-          Delete Account
-        </button>
       </div>
     </div>
   );
