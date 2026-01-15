@@ -21,6 +21,7 @@ import AdminDashboard from '../pages/admin/AdminDashboard';
 import CreateOpportunity from '../pages/admin/CreateOpportunity';
 import ManageOpportunities from '../pages/admin/ManageOpportunities';
 import StudentInsights from '../pages/admin/StudentInsights';
+import AdminSettings from '../pages/admin/AdminSettings';
 
 // Layouts
 import StudentLayout from '../layouts/StudentLayout';
@@ -71,6 +72,7 @@ const AppRoutes = () => {
         <Route path="create-opportunity" element={<CreateOpportunity />} />
         <Route path="manage-opportunities" element={<ManageOpportunities />} />
         <Route path="student-insights" element={<StudentInsights />} />
+        <Route path="settings" element={<AdminSettings />} />
       </Route>
 
       {/* 404 */}

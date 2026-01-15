@@ -76,7 +76,7 @@ const AdminDashboard = () => {
       {/* Quick Actions */}
       <div className="card">
         <h2 className="text-xl font-semibold text-gray-900 mb-4">Quick Actions</h2>
-        <div className="grid md:grid-cols-3 gap-4">
+        <div className="grid md:grid-cols-2 gap-4">
           <Link
             to="/admin/create-opportunity"
             className="bg-primary-600 hover:bg-primary-700 text-white p-4 rounded-lg text-center font-medium transition-colors"
@@ -88,12 +88,6 @@ const AdminDashboard = () => {
             className="bg-gray-600 hover:bg-gray-700 text-white p-4 rounded-lg text-center font-medium transition-colors"
           >
             Manage Opportunities
-          </Link>
-          <Link
-            to="/admin/settings"
-            className="bg-gray-600 hover:bg-gray-700 text-white p-4 rounded-lg text-center font-medium transition-colors"
-          >
-            Settings
           </Link>
         </div>
       </div>

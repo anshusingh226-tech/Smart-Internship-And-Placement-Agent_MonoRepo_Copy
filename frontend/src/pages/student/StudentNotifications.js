@@ -2,7 +2,7 @@ import React from 'react';
 import { useNotifications } from '../../contexts/NotificationContext';
 
 const StudentNotifications = () => {
-  const { notifications, markAsRead, markAllAsRead } = useNotifications();
+  const { notifications, markAsRead, markAllAsRead, loading } = useNotifications();
 
   const getNotificationIcon = (type) => {
     switch (type) {
@@ -28,7 +28,11 @@ const StudentNotifications = () => {
         )}
       </div>
 
-      {notifications.length === 0 ? (
+      {loading ? (
+        <div className="card text-center py-12">
+          <div className="text-xl text-gray-600">Loading notifications...</div>
+        </div>
+      ) : notifications.length === 0 ? (
         <div className="card text-center py-12">
           <div className="text-6xl mb-4">🔔</div>
           <h3 className="text-xl font-semibold text-gray-900 mb-2">No notifications</h3>
