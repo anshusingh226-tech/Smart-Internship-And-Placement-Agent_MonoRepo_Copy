@@ -16,82 +16,57 @@ export const NotificationProvider = ({ children }) => {
   const [notifications, setNotifications] = useState([]);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    fetchNotifications();
-  }, []);
-
   const fetchNotifications = async () => {
     try {
-      const token = localStorage.getItem('token');
-      if (!token) {
-        setLoading(false);
-        return;
-      }
-
-      const response = await fetch(`${BACKEND_URL}/api/notifications`, {
-        headers: {
-          'Authorization': `Bearer ${token}`,
-        },
-      });
-
+      const response = await fetch(`${BACKEND_URL}/api/notifications`);
       if (response.ok) {
         const data = await response.json();
         setNotifications(data);
       }
     } catch (err) {
-      console.error('Error fetching notifications:', err);
+      console.error(err);
     } finally {
       setLoading(false);
     }
   };
 
-  const addNotification = (notification) => {
-    setNotifications(prev => [
-      {
-        id: Date.now().toString(),
-        read: false,
-        timestamp: new Date().toISOString(),
-        ...notification,
-      },
-      ...prev,
-    ]);
-  };
+  useEffect(() => {
+    fetchNotifications();
+
+    const interval = setInterval(() => {
+      fetchNotifications();
+    }, 5000); // poll every 5 seconds
+
+    return () => clearInterval(interval);
+  }, []);
 
   const markAsRead = async (id) => {
     try {
-      const token = localStorage.getItem('token');
-      const response = await fetch(`${BACKEND_URL}/api/notifications/${id}/read`, {
-        method: 'PUT',
-        headers: {
-          'Authorization': `Bearer ${token}`,
-        },
-      });
+      const response = await fetch(
+        `${BACKEND_URL}/api/notifications/${id}/read`,
+        { method: 'PUT' }
+      );
 
       if (response.ok) {
-        setNotifications(prev =>
-          prev.map(notif => (notif.id === id ? { ...notif, read: true } : notif))
-        );
+        fetchNotifications();
       }
     } catch (err) {
-      console.error('Error marking notification as read:', err);
+      console.error(err);
     }
   };
 
   const markAllAsRead = async () => {
     try {
-      const token = localStorage.getItem('token');
-      const response = await fetch(`${BACKEND_URL}/api/notifications/read-all`, {
-        method: 'PUT',
-        headers: {
-          'Authorization': `Bearer ${token}`,
-        },
-      });
+      const response = await fetch(
+        `${BACKEND_URL}/api/notifications/read-all`,
+        { method: 'PUT' }
+      );
 
       if (response.ok) {
-        setNotifications(prev => prev.map(notif => ({ ...notif, read: true })));
+        fetchNotifications();
       }
     } catch (err) {
-      console.error('Error marking all notifications as read:', err);
+      console.error(err);
     }
   };
 
@@ -99,7 +74,6 @@ export const NotificationProvider = ({ children }) => {
 
   const value = {
     notifications,
-    addNotification,
     markAsRead,
     markAllAsRead,
     unreadCount,

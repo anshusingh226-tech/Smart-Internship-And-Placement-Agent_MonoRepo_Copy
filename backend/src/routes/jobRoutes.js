@@ -1,16 +1,12 @@
 const express = require("express");
 const router = express.Router();
 
-const { createJob, getJobs } = require("../controllers/jobController");
-const {
-  verifyToken,
-  verifyAdmin
-} = require("../middleware/authMiddleware");
+const jobController = require("../controllers/jobController");
+console.log("jobController =", jobController);
 
-// Admin-only route: create job
-router.post("/", verifyToken, verifyAdmin, createJob);
-
-// Public route: view jobs
-router.get("/", getJobs);
+router.post("/", jobController.createJob);
+router.get("/", jobController.getJobs);
+router.put("/:id", jobController.updateJob);
+router.delete("/:id", jobController.deleteJob);
 
 module.exports = router;
