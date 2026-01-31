@@ -1,3 +1,10 @@
 .env
 frontend/.env
+<<<<<<< HEAD
 backend/.envvenv/
+=======
+backend/.env
+.DS_Store
+**/.DS_Store
+
+>>>>>>> 755581b541182559fe8bc07aa4ce9a641148f315
