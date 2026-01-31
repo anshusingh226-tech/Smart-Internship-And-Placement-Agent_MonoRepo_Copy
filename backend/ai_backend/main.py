@@ -5,6 +5,7 @@ import uuid
 
 from parser_engine.parser import parse_document
 from parser_engine.matcher import calculate_match_score
+from mock_agent.agent import MockInterviewAgent
 
 app = FastAPI()
 
@@ -21,6 +22,14 @@ class MatchRequest(BaseModel):
     resume_path: str
     jd_path: str
 
+class InterviewQuestionRequest(BaseModel):
+    role: str
+    skill_gaps: list[str]
+
+
+class InterviewEvaluationRequest(BaseModel):
+    question: str
+    answer: str
 
 # -------------------------
 # Upload Endpoint
@@ -88,5 +97,47 @@ def match_resume_and_jd(data: MatchRequest):
 
     except HTTPException:
         raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+mock_agent = MockInterviewAgent()
+
+# -------------------------
+# Interview Question Endpoint
+# -------------------------
+@app.post("/interview/question")
+def generate_interview_question(data: InterviewQuestionRequest):
+    try:
+        question = mock_agent.generate_question(
+            role=data.role,
+            skill_gaps=data.skill_gaps
+        )
+
+        return {
+            "status": "success",
+            "question": question
+        }
+
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+# -------------------------
+# Interview Evaluation Endpoint
+# -------------------------
+@app.post("/interview/evaluate")
+def evaluate_interview_answer(data: InterviewEvaluationRequest):
+    try:
+        feedback = mock_agent.evaluate_answer(
+            question=data.question,
+            answer=data.answer
+        )
+
+        return {
+            "status": "success",
+            "feedback": feedback
+        }
+
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
