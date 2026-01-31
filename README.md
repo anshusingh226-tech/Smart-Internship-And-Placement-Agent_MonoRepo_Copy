@@ -1,152 +1,145 @@
 # Smart Internship & Placement Agent
 
-This repository contains the full-stack implementation of the **Smart Internship & Placement Agent** project.  
-The system is designed to assist students in discovering relevant internship and placement opportunities while enabling administrators to manage job postings efficiently.
+This repository contains the full-stack implementation of the **Smart Internship & Placement Agent** project.
 
-The project follows a monorepo structure with separate frontend and backend modules.
+The system helps students discover relevant internship and placement opportunities by:
+- Parsing resumes and job descriptions
+- Performing semantic resume–job matching
+- Conducting AI-powered mock interviews for interview preparation
+
+The project follows a **monorepo architecture** with clearly separated frontend and backend modules.
 
 ---
 
 ## Project Structure
-smart-internship-placement-agent/
+SMART-INTERNSHIP-AND-PLACEMENT-AGENT/
+│
 ├── backend/
-│ ├── src/
-│ │ ├── config/
-│ │ ├── controllers/
-│ │ ├── middleware/
-│ │ ├── routes/
-│ │ ├── app.js
-│ │ └── server.js
-│ ├── package.json
-│ ├── package-lock.json
+│ ├── ai_backend/
+│ │ ├── mock_agent/
+│ │ │ ├── agent.py
+│ │ │ └── prompts.py
+│ │ │
+│ │ ├── parser_engine/
+│ │ │ ├── parser.py
+│ │ │ └── matcher.py
+│ │ │
+│ │ ├── main.py
+│ │ ├── requirements.txt
+│ │ └── venv/ (ignored)
+│ │
 │ └── .env
+│
 ├── frontend/
-│ ├── public/
 │ ├── src/
-│ │ ├── components/
-│ │ ├── contexts/
-│ │ ├── layouts/
-│ │ ├── pages/
-│ │ ├── routes/
-│ │ ├── App.js
-│ │ ├── index.js
-│ │ └── index.css
+│ ├── node_modules/ (ignored)
 │ ├── package.json
 │ └── package-lock.json
+│
+├── .gitignore
+├── LICENSE
 └── README.md
-
----
-
-
----
 
 ## Frontend Implementation
 
-The frontend is a single-page application built using React.js. It is responsible for user interaction, data presentation, and communication with the backend APIs.
+The frontend is a single-page application built using **React.js**.  
+It handles user interaction, data presentation, and communication with backend APIs.
 
 ### Frontend Features
 - Student and administrator interfaces
-- User authentication screens (login and registration)
-- Student dashboard
-- Job listing and browsing
-- Modular component-based design
-- Context-based global state management
-- Responsive UI using Tailwind CSS
+- User authentication screens
+- Job browsing and listings
+- Resume upload interface
+- Clean, responsive UI
+- Component-based architecture
 
 ### Frontend Technologies
 - React.js
 - JavaScript
 - Tailwind CSS
 - Context API
-- PostCSS
 
 ---
 
 ## Backend Implementation
 
-The backend is a RESTful API server developed using Node.js and Express.js. It handles business logic, authentication, authorization, and database communication.
+The backend consists of **two logical layers**:
 
-### Backend Features
-- User registration and login
-- JWT-based authentication
-- Password hashing using bcrypt
-- Role-based access control (student and admin)
-- Job creation and retrieval
-- Student profile management
-- Protected routes using authentication middleware
-- PostgreSQL database integration
+### 1️⃣ Node.js Backend (Application Layer)
+Handles:
+- User authentication and authorization
+- Job postings and retrieval
+- API routing
+- Database communication
 
-### Backend Technologies
+**Technologies**
 - Node.js
 - Express.js
 - PostgreSQL
-- JWT (JSON Web Tokens)
+- JWT
 - bcrypt
-- dotenv
 
 ---
 
-## Database Design
+### 2️⃣ Python AI Backend (Intelligence Layer)
 
-The application uses PostgreSQL as the relational database.
+Handles all AI-driven functionality.
 
-### Core Tables
-- Users: stores student and admin credentials and roles
-- Jobs: stores internship and placement opportunities
-- Student Profiles: stores education, skills, and resume data
+#### AI Features
+- Resume parsing from PDF files
+- Semantic resume–job matching using embeddings
+- AI-powered mock interview question generation
+- AI-based interview answer evaluation
 
-Relationships are maintained using foreign keys to ensure data consistency and integrity.
-
----
-
-## Authentication and Authorization Flow
-
-1. A user registers or logs in through the frontend.
-2. The backend validates credentials.
-3. A JWT token is generated and returned.
-4. The frontend stores the token and includes it in API requests.
-5. Backend middleware verifies the token before allowing access to protected routes.
+#### AI Technologies
+- FastAPI
+- LangChain
+- Ollama (local LLM)
+- Sentence Transformers
+- Scikit-learn
+- PyMuPDF
 
 ---
 
-## API Overview
+## AI Backend API Overview
 
-### Authentication APIs
-- POST `/api/auth/register` – Register a new user
-- POST `/api/auth/login` – Authenticate user and issue JWT
+### Resume & Job Matching
+- `POST /upload` – Upload resume and job description
+- `POST /match` – Calculate semantic match score
 
-### Job APIs
-- POST `/api/jobs` – Create a job opportunity (protected)
-- GET `/api/jobs` – Retrieve all job opportunities
-
-### Profile APIs
-- POST `/api/profile` – Create student profile (protected)
+### Mock Interview APIs
+- `POST /interview/question` – Generate interview questions
+- `POST /interview/evaluate` – Evaluate interview answers
 
 ---
 
 ## Local Setup Instructions
 
 ### Prerequisites
-- Node.js (LTS version)
-- PostgreSQL
+- Python 3.10+
+- Node.js (LTS)
 - Git
+- Ollama (for local LLM)
 
 ---
 
-### Backend Setup
+### AI Backend Setup
 
 ```bash
-cd backend
-npm install
-npm run dev
+cd backend/ai_backend
+python -m venv venv
+venv\Scripts\activate   # Windows
+pip install -r requirements.txt
+uvicorn main:app --reload
 
-Backend runs on:
-http://localhost:5000
+AI Backend runs on:
+http://127.0.0.1:8000
+
+
+Swagger UI:
+http://127.0.0.1:8000/docs
 
 Frontend Setup
-
-Open a new terminal:
-
 cd frontend
 npm install
 npm start
@@ -156,35 +149,20 @@ Frontend runs on:
 
 http://localhost:3000
 
-
-Tools and Utilities
-
-Git and GitHub for version control and collaboration
-
-Visual Studio Code for development
-
-Thunder Client or CURL for API testing
-
-pgAdmin for PostgreSQL database management
-
 Future Enhancements
 
-AI-based job matching and recommendation system
-
-Resume parsing and skill extraction
-
-Mock interview chatbot for student preparation
-
-Notification system for matched opportunities
-
-Analytics and reporting dashboard for administrators
+Automatic skill gap detection
+Multi-round interview sessions with memory
+AI-based job recommendations
+Interview performance analytics
+Full frontend integration with AI backend
 
 Team Collaboration
 
-Single repository containing both frontend and backend
+Monorepo architecture
 
-Clear folder-based separation of frontend and backend code
+Clear separation of concerns
 
-REST-based communication between frontend and backend
+Modular and scalable backend design
 
-Scalable and maintainable project architecture
+AI components designed to be replaceable and extensible
