@@ -1,12 +1,11 @@
 const express = require("express");
 const router = express.Router();
-const { login, changePassword, updateProfile, uploadCV, deleteCV } = require("../controllers/authController");
+const authController = require("../controllers/authController");
 
-router.post("/login", login);
-router.post("/change-password", changePassword);
-router.put("/profile", updateProfile);
-router.post("/upload-cv", uploadCV);
-router.delete("/delete-cv", deleteCV);
+router.post("/login", authController.login);
+router.get("/profile/:userId", authController.getProfile);
+router.put("/profile", authController.updateProfile);
+router.post("/upload-cv", authController.uploadCV);
+router.delete("/delete-cv", authController.deleteCV);
 
 module.exports = router;
-

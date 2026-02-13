@@ -1,4 +1,4 @@
-from fastapi import FastAPI, UploadFile, File, HTTPException
+from fastapi import FastAPI, UploadFile, File, HTTPException, Form
 from pydantic import BaseModel
 import os
 import uuid
@@ -18,9 +18,11 @@ os.makedirs(UPLOAD_DIR, exist_ok=True)
 # -------------------------
 # Request Models
 # -------------------------
+
 class MatchRequest(BaseModel):
-    resume_path: str
-    jd_path: str
+    resume_text: str
+    job_description: str
+
 
 class InterviewQuestionRequest(BaseModel):
     role: str
@@ -31,6 +33,7 @@ class InterviewEvaluationRequest(BaseModel):
     question: str
     answer: str
 
+
 # -------------------------
 # Upload Endpoint
 # -------------------------
@@ -40,18 +43,15 @@ def upload_resume_and_jd(
     jd: UploadFile = File(...)
 ):
     try:
-        # Generate unique filenames
         resume_filename = f"{uuid.uuid4()}_{resume.filename}"
         jd_filename = f"{uuid.uuid4()}_{jd.filename}"
 
         resume_path = os.path.join(UPLOAD_DIR, resume_filename)
         jd_path = os.path.join(UPLOAD_DIR, jd_filename)
 
-        # Save resume file
         with open(resume_path, "wb") as f:
             f.write(resume.file.read())
 
-        # Save JD file
         with open(jd_path, "wb") as f:
             f.write(jd.file.read())
 
@@ -65,29 +65,17 @@ def upload_resume_and_jd(
 
 
 # -------------------------
-# Match Endpoint
+# TEXT-BASED MATCH (Optional)
 # -------------------------
 @app.post("/match")
 def match_resume_and_jd(data: MatchRequest):
     try:
-        # Check file existence
-        if not os.path.exists(data.resume_path):
-            raise HTTPException(status_code=404, detail="Resume file not found")
-
-        if not os.path.exists(data.jd_path):
-            raise HTTPException(status_code=404, detail="Job description file not found")
-
-        # Parse documents
-        parsed_resume = parse_document(data.resume_path)
-        parsed_jd = parse_document(data.jd_path)
-
-        resume_text = parsed_resume.get("raw_text", "")
-        jd_text = parsed_jd.get("raw_text", "")
+        resume_text = data.resume_text.strip()
+        jd_text = data.job_description.strip()
 
         if not resume_text or not jd_text:
-            raise HTTPException(status_code=400, detail="Parsed text is empty")
+            raise HTTPException(status_code=400, detail="Input text cannot be empty")
 
-        # Calculate match score
         score = calculate_match_score(resume_text, jd_text)
 
         return {
@@ -95,13 +83,54 @@ def match_resume_and_jd(data: MatchRequest):
             "match_score": score
         }
 
-    except HTTPException:
-        raise
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
 
+# -------------------------
+# 🔥 FILE-BASED MATCH (Used by Node Backend)
+# -------------------------
+@app.post("/match-file")
+def match_resume_file(
+    resume: UploadFile = File(...),
+    job_description: str = Form(...)
+):
+    try:
+        # Save temporary resume file
+        temp_filename = f"{uuid.uuid4()}_{resume.filename}"
+        temp_path = os.path.join(UPLOAD_DIR, temp_filename)
+
+        with open(temp_path, "wb") as f:
+            f.write(resume.file.read())
+
+        # Parse resume
+        parsed_resume = parse_document(temp_path)
+        resume_text = parsed_resume.get("raw_text", "")
+
+        if not resume_text:
+            os.remove(temp_path)
+            raise HTTPException(status_code=400, detail="Resume parsing failed")
+
+        # Calculate match score
+        score = calculate_match_score(resume_text, job_description)
+
+        # Cleanup temp file
+        os.remove(temp_path)
+
+        return {
+            "status": "success",
+            "match_score": score
+        }
+
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+# -------------------------
+# Mock Interview Agent
+# -------------------------
 mock_agent = MockInterviewAgent()
+
 
 # -------------------------
 # Interview Question Endpoint
