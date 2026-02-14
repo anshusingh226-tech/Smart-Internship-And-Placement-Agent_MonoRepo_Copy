@@ -1,12 +1,15 @@
 const { supabaseAnon } = require("../config/supabaseClient");
 
 /**
- * Get notifications for the logged-in user
- * Read/unread state is USER-SPECIFIC
+ * Get notifications for a specific user
  */
 const getNotifications = async (req, res) => {
   try {
-    const userId = req.user.id; // must come from auth middleware
+    const { userId } = req.query;
+
+    if (!userId) {
+      return res.status(400).json({ message: "User ID required" });
+    }
 
     const { data, error } = await supabaseAnon
       .from("user_notifications")
@@ -38,19 +41,23 @@ const getNotifications = async (req, res) => {
         timestamp: n.notifications.created_at
       }))
     );
-  } catch {
+  } catch (err) {
+    console.error("Notification Fetch Error:", err);
     res.status(500).json({ message: "Failed to fetch notifications" });
   }
 };
 
 /**
  * Mark a SINGLE notification as read
- * (only for the current user)
  */
 const markAsRead = async (req, res) => {
   try {
     const { id } = req.params;
-    const userId = req.user.id;
+    const { userId } = req.body;
+
+    if (!userId) {
+      return res.status(400).json({ message: "User ID required" });
+    }
 
     const { error } = await supabaseAnon
       .from("user_notifications")
@@ -64,18 +71,22 @@ const markAsRead = async (req, res) => {
     if (error) throw error;
 
     res.status(200).json({ success: true });
-  } catch {
+  } catch (err) {
+    console.error("Mark As Read Error:", err);
     res.status(500).json({ message: "Failed to mark as read" });
   }
 };
 
 /**
  * Mark ALL notifications as read
- * (only for the current user)
  */
 const markAllAsRead = async (req, res) => {
   try {
-    const userId = req.user.id;
+    const { userId } = req.body;
+
+    if (!userId) {
+      return res.status(400).json({ message: "User ID required" });
+    }
 
     const { error } = await supabaseAnon
       .from("user_notifications")
@@ -89,7 +100,8 @@ const markAllAsRead = async (req, res) => {
     if (error) throw error;
 
     res.status(200).json({ success: true });
-  } catch {
+  } catch (err) {
+    console.error("Mark All As Read Error:", err);
     res.status(500).json({ message: "Failed to mark all as read" });
   }
 };

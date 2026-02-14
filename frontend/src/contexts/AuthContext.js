@@ -73,6 +73,9 @@ export const AuthProvider = ({ children }) => {
         throw new Error(data.message || 'Login failed');
       }
 
+      // ✅ ADDED: Store JWT token
+      localStorage.setItem("token", data.token);
+
       const basicUser = {
         id: data.userId,
         email: data.email,
@@ -96,6 +99,7 @@ export const AuthProvider = ({ children }) => {
   const logout = () => {
     setUser(null);
     localStorage.removeItem('user');
+    localStorage.removeItem('token'); // optional cleanup
   };
 
   const updateProfile = (updates) => {

@@ -33,7 +33,8 @@ const createJob = async (req, res) => {
       .single();
 
     if (error) {
-      return res.status(500).json({ error: "Failed to create job" });
+      console.error("Supabase Job Insert Error:", error); // ✅ ADDED
+      return res.status(500).json({ error: error.message }); // ✅ MODIFIED
     }
 
     // create notification
@@ -52,6 +53,7 @@ const createJob = async (req, res) => {
       job
     });
   } catch (err) {
+    console.error("Create Job Error:", err); // ✅ ADDED
     res.status(500).json({ error: err.message });
   }
 };
