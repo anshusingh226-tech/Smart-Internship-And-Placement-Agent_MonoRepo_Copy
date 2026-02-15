@@ -18,7 +18,13 @@ export const NotificationProvider = ({ children }) => {
 
   const fetchNotifications = async () => {
     try {
-      const response = await fetch(`${BACKEND_URL}/api/notifications`);
+      const user = JSON.parse(localStorage.getItem("user"));
+      if (!user) return;
+
+      const response = await fetch(
+        `${BACKEND_URL}/api/notifications?userId=${user.id}`
+      );
+
       if (response.ok) {
         const data = await response.json();
         setNotifications(data);
@@ -35,16 +41,23 @@ export const NotificationProvider = ({ children }) => {
 
     const interval = setInterval(() => {
       fetchNotifications();
-    }, 5000); // poll every 5 seconds
+    }, 5000);
 
     return () => clearInterval(interval);
   }, []);
 
   const markAsRead = async (id) => {
     try {
+      const user = JSON.parse(localStorage.getItem("user"));
+      if (!user) return;
+
       const response = await fetch(
         `${BACKEND_URL}/api/notifications/${id}/read`,
-        { method: 'PUT' }
+        {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ userId: user.id })
+        }
       );
 
       if (response.ok) {
@@ -57,9 +70,16 @@ export const NotificationProvider = ({ children }) => {
 
   const markAllAsRead = async () => {
     try {
+      const user = JSON.parse(localStorage.getItem("user"));
+      if (!user) return;
+
       const response = await fetch(
         `${BACKEND_URL}/api/notifications/read-all`,
-        { method: 'PUT' }
+        {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ userId: user.id })
+        }
       );
 
       if (response.ok) {

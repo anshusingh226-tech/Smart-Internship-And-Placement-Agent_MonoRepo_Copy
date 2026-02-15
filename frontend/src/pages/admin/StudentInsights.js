@@ -9,6 +9,9 @@ const StudentInsights = () => {
   const [showResumeModal, setShowResumeModal] = useState(false);
   const [skillDistribution, setSkillDistribution] = useState([]);
 
+  // ✅ ADDED
+  const [applications, setApplications] = useState([]);
+
   useEffect(() => {
     fetchStudents();
   }, []);
@@ -23,6 +26,23 @@ const StudentInsights = () => {
       console.error('Error fetching students:', err);
     } finally {
       setLoading(false);
+    }
+  };
+
+  // ✅ ADDED
+  const fetchApplications = async (studentId) => {
+    try {
+      const response = await fetch(
+        `${BACKEND_URL}/api/admin/students/${studentId}/applications`
+      );
+      const data = await response.json();
+
+      if (data.success) {
+        setApplications(data.applications);
+        setSelectedStudent(studentId === selectedStudent ? null : studentId);
+      }
+    } catch (err) {
+      console.error("Error fetching applications:", err);
     }
   };
 
@@ -165,7 +185,42 @@ const StudentInsights = () => {
                       No Resume
                     </button>
                   )}
+
+                  {/* ✅ ADDED */}
+                  <button
+                    onClick={() => fetchApplications(student.id)}
+                    className="btn-secondary"
+                  >
+                    View Applications
+                  </button>
                 </div>
+
+                {/* ✅ ADDED COLLAPSIBLE SECTION */}
+                {selectedStudent === student.id && applications.length > 0 && (
+                  <div className="mt-4 border-t pt-4">
+                    <h4 className="text-sm font-semibold text-gray-700 mb-2">
+                      Applications
+                    </h4>
+
+                    {applications.map((app) => (
+                      <div key={app.id} className="bg-gray-50 border rounded-lg p-3 mb-2">
+                        <p className="font-medium">
+                          {app.jobs?.company_name} - {app.jobs?.role}
+                        </p>
+
+                        <p className="text-sm text-gray-600">
+                          Match Score:{" "}
+                          <span className="text-green-600 font-semibold">
+                            {app.match_score
+                              ? (app.match_score * 100).toFixed(1) + "%"
+                              : "Not calculated"}
+                          </span>
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
               </div>
             ))}
           </div>
