@@ -7,36 +7,61 @@ from mock_agent.prompts import (
     QUESTION_PROMPT,
     FEEDBACK_PROMPT
 )
+from langchain.memory import ConversationBufferMemory
 
 class MockInterviewAgent:
-    def __init__(self, model_name: str = "llama3"):
+   
+       def __init__(self):
         self.llm = ChatOllama(
-            model=model_name,
-            temperature=0.7
+            model="llama3",
+            temperature=0.5
         )
+
+        # Memory object
+        self.memory = ConversationBufferMemory(return_messages=True)
+
 
     def generate_question(self, role: str, skill_gaps: list[str]) -> str:
-        system_msg = SystemMessage(content=INTERVIEWER_SYSTEM_PROMPT)
+    history = self.memory.chat_memory.messages
 
-        user_msg = HumanMessage(
-            content=QUESTION_PROMPT.format(
-                role=role,
-                skill_gaps=", ".join(skill_gaps)
-            )
+    system_msg = SystemMessage(content=INTERVIEWER_SYSTEM_PROMPT)
+
+    user_msg = HumanMessage(
+        content=QUESTION_PROMPT.format(
+            role=role,
+            skill_gaps=", ".join(skill_gaps)
         )
+    )
 
-        response = self.llm.invoke([system_msg, user_msg])
-        return response.content
+    messages = [system_msg] + history + [user_msg]
+
+    response = self.llm.invoke(messages)
+
+    # Save AI response to memory
+    self.memory.chat_memory.add_ai_message(response.content)
+
+    return response.content
+
 
     def evaluate_answer(self, question: str, answer: str) -> str:
-        system_msg = SystemMessage(content=INTERVIEWER_SYSTEM_PROMPT)
+    # Save user's answer in memory
+    self.memory.chat_memory.add_user_message(answer)
 
-        user_msg = HumanMessage(
-            content=FEEDBACK_PROMPT.format(
-                question=question,
-                answer=answer
-            )
+    system_msg = SystemMessage(content=INTERVIEWER_SYSTEM_PROMPT)
+
+    user_msg = HumanMessage(
+        content=FEEDBACK_PROMPT.format(
+            question=question,
+            answer=answer
         )
+    )
 
-        response = self.llm.invoke([system_msg, user_msg])
-        return response.content
+    history = self.memory.chat_memory.messages
+    messages = [system_msg] + history + [user_msg]
+
+    response = self.llm.invoke(messages)
+
+    # Save AI feedback to memory
+    self.memory.chat_memory.add_ai_message(response.content)
+
+    return response.content
