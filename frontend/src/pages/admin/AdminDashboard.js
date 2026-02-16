@@ -167,13 +167,19 @@ const AdminDashboard = () => {
                 {applications.map((app) => (
                   <tr key={app.id} className="hover:bg-gray-50">
                     <td className="px-6 py-4 whitespace-nowrap">
-                      <div className="text-sm font-medium text-gray-900">{app.user_name || app.user_email}</div>
+                      <div className="text-sm font-medium text-gray-900">
+                        {app.users?.name || app.users?.email}
+                      </div>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
-                      <div className="text-sm text-gray-600">{app.job_role}</div>
+                      <div className="text-sm text-gray-600">
+                        {app.jobs?.role}
+                      </div>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
-                      <div className="text-sm text-gray-600">{app.job_company}</div>
+                      <div className="text-sm text-gray-600">
+                        {app.jobs?.company_name}
+                      </div>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
                       <div className="text-sm text-gray-600">
