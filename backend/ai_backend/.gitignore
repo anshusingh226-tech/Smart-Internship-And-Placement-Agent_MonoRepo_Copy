@@ -1,7 +1,9 @@
-# Python
+.env
 venv/
 __pycache__/
 *.pyc
+uploads/
+temp_uploads/
 
 # Node
 node_modules/
